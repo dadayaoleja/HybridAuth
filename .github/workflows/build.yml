@@ -12,4 +12,16 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - run: mvn -B clean verify
+      - name: Verify
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            output=$(mktemp)
+            if mvn -B -U verify 2>&1 | tee "$output"; then
+              exit 0
+            fi
+            if ! grep -Eq 'status code: (429|502|503|504)' "$output" || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep "$((attempt * 15))"
+          done
