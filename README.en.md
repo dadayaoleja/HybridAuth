@@ -1,5 +1,7 @@
 # HybridAuth
 
+
+<img src="docs/hybridauth-icon.png" alt="HybridAuth" width="128">
 [Русский](README.md) · English
 
 HybridAuth handles sign-in for Minecraft Java servers behind Velocity. Players enter their password in a built-in Minecraft dialog and stay in Limbo until they sign in. You can also enable verified Minecraft accounts, saved sessions, and confirmation through Telegram, Discord, or VK.

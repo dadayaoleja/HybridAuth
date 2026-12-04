@@ -1,5 +1,7 @@
 # HybridAuth
 
+
+<img src="docs/hybridauth-icon.png" alt="HybridAuth" width="128">
 Русский · [English](README.en.md)
 
 HybridAuth отвечает за вход игроков на сервер Minecraft Java за прокси Velocity. Игрок вводит пароль в обычном окне Minecraft и остаётся в Limbo, пока вход не подтверждён. Можно включить вход по лицензии, сохранённые сеансы или подтверждение через Telegram, Discord и ВК.
