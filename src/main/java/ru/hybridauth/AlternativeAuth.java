@@ -66,7 +66,7 @@ final class AlternativeAuth implements AutoCloseable {
       LinkProof proof;
       synchronized(s){var original=links.get(s);if(original==null||!original.provider.equals(provider)||!original.token.equals(code)||!original.generation.equals(offer.generation())||!plugin.current(s)){e.reply().accept(config.socialText(provider,"invalid",Map.of()));return;}
         proof=new LinkProof(provider,code,original.confirmNonce,original.account,original.generation,offer.user());links.put(s,proof);}
-      plugin.showLinkConfirmation(s.player,provider.equals("vk")?"ВК":"Discord",Long.toString(e.user()),config.primary(provider),proof.confirmNonce);
+      plugin.showLinkConfirmation(s.player,config.providerName(provider),Long.toString(e.user()),config.primary(provider),proof.confirmNonce);
       e.reply().accept(config.socialText(provider,"numeric-pending",Map.of("%user%",Long.toString(e.user()),"%player%",s.player.getUsername())));return;
     }
     if(!e.action().matches("[yn]:[A-Za-z0-9_-]{32}")){e.reply().accept(config.socialText(provider,"expired",Map.of()));return;}
@@ -104,7 +104,7 @@ final class AlternativeAuth implements AutoCloseable {
         synchronized(s){if(!plugin.current(s)||!canEnroll(s,provider))return;cancelLinks(s);token=tickets.get(provider).link(s,config.social(provider).linkSeconds()*1000L);if(token==null){plugin.sendToSource(player,plugin.message("busy"));return;}
           links.put(s,new LinkProof(provider,token,UUID.randomUUID().toString(),s.account,tickets.get(provider).linkGeneration(token,s),0));}
         String url=clients.get(provider).linkUrl();
-        plugin.showLinkDialog(player,provider.equals("vk")?"ВК":"Discord",token,url);return;
+        plugin.showLinkDialog(player,config.providerName(provider),token,url);return;
       }
       var proof=links.get(s);if(proof==null||!proof.provider.equals(provider)){reply(player,provider,"expired",Map.of());return;}
       if(args.length!=2||!proof.confirmNonce.equals(args[1])){reply(player,provider,"expired",Map.of());return;}

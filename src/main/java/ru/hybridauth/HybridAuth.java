@@ -30,7 +30,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
 import org.slf4j.Logger;
 
-@Plugin(id="hybridauth",name="HybridAuth",version="1.8.1",description="Session-verified premium and offline password authentication",dependencies={@Dependency(id="limboapi"),@Dependency(id="limbofilter",optional=true)})
+@Plugin(id="hybridauth",name="HybridAuth",version="1.9.0",description="Session-verified premium and offline password authentication",dependencies={@Dependency(id="limboapi"),@Dependency(id="limbofilter",optional=true)})
 public final class HybridAuth {
   private static final int LOBBY_CHECKS = 16;
   private static final int LOBBY_RETRY_SECONDS = 4;
@@ -400,7 +400,7 @@ public final class HybridAuth {
         return;
       }
       if (check >= LOBBY_CHECKS) {
-        disconnectText(s, Component.text("Лобби пока недоступно. Попробуй подключиться чуть позже."));
+        disconnectText(s, message("lobby-unavailable"));
         return;
       }
       if (s.limbo == null) {
@@ -427,12 +427,12 @@ public final class HybridAuth {
   }
 
   private void showLobbyWait(ConnectionSession s) {
-    s.player.sendMessage(Component.text("Лобби перезапускается. Подключим автоматически, когда оно будет готово."));
+    s.player.sendMessage(message("lobby-restarting"));
   }
   void prompt(ConnectionSession s){if(current(s)){if(s.nativeUi)showDialog(s,"");else if(s.socialProvider!=null&&s.awaitingFactor)alternatives.reply(s.player,s.socialProvider,"waiting",Map.of());else send(s.player,s.awaitingFactor?"2fa-prompt":needsRegistration(s)?"register":"login");}}
   private void showDialog(ConnectionSession s,String notice){
     if(!current(s)||s.state.isAuthenticated()||s.limbo==null)return;
-    try{s.dialogNonce=UUID.randomUUID().toString();dialogs.show(s.limbo,s.awaitingFactor?DialogForm.createWaiting(config,s.player.getUsername(),remaining(s),notice,s.socialProvider==null?"Telegram":s.socialProvider.equals("vk")?"ВК":"Discord"):DialogForm.create(config,needsRegistration(s),s.player.getUsername(),remaining(s),s.dialogNonce,notice));}
+    try{s.dialogNonce=UUID.randomUUID().toString();dialogs.show(s.limbo,s.awaitingFactor?DialogForm.createWaiting(config,s.player.getUsername(),remaining(s),notice,s.socialProvider==null?"Telegram":config.providerName(s.socialProvider)):DialogForm.create(config,needsRegistration(s),s.player.getUsername(),remaining(s),s.dialogNonce,notice));}
     catch(RuntimeException e){logger.warn("Unable to display native authentication dialog ({})",e.getClass().getSimpleName());disconnect(s,"error");}
   }
   void dialogAction(ConnectionSession s,Object packet){
@@ -755,7 +755,7 @@ public final class HybridAuth {
       }
     }catch(Exception e){sendToSource(i.source(),message("error"));logger.warn("Account deletion failed ({})",e.getClass().getSimpleName());}});}catch(RejectedExecutionException e){sendToSource(i.source(),message("busy"));}
   }
-  Component message(String key){return config==null?Component.text("Авторизация недоступна"):render(config.message(key),"",0);}
+  Component message(String key){return config==null?Component.text("HybridAuth unavailable / Вход недоступен"):render(config.message(key),"",0);}
   private Component render(String text,String name,long remaining){return LegacyComponentSerializer.legacyAmpersand().deserialize(config.render(text,name,remaining));}
   long remaining(ConnectionSession s){return Math.max(0,(config.timeoutSeconds*1000L-(System.currentTimeMillis()-s.started)+999)/1000);}
   private void send(Player player,String key){var s=sessions.get(player);if(s==null)return;if(s.state.isAuthenticated()&&Set.of("success","premium","session-restored").contains(key))return;String text=config.message(key);if(!text.isEmpty())sendToSource(player,render(text,player.getUsername(),remaining(s)));}

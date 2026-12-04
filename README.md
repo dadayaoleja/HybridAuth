@@ -1,6 +1,8 @@
 # HybridAuth
 
-Плагин авторизации для Minecraft Java Edition на прокси Velocity. До подтверждения входа игрок остаётся в Limbo. Регистрация и вход открываются в штатном диалоге Minecraft. Есть проверка лицензионной сессии, парольный вход, сохранённые сеансы и привязки Telegram, Discord и ВК.
+Русский · [English](README.en.md)
+
+HybridAuth отвечает за вход игроков на сервер Minecraft Java за прокси Velocity. Игрок вводит пароль в обычном окне Minecraft и остаётся в Limbo, пока вход не подтверждён. Можно включить вход по лицензии, сохранённые сеансы или подтверждение через Telegram, Discord и ВК.
 
 ## Совместимость
 
@@ -27,6 +29,12 @@ HybridAuth устанавливается на Velocity. Для BungeeCord, Wate
 3. Откройте `plugins/hybridauth/config.properties`. Укажите зарегистрированный в Velocity сервер в `destination`. По умолчанию это `lobby`.
 4. Настройте forwarding по инструкции для ядра и ограничьте доступ к портам игровых серверов со стороны сети.
 5. В секции `[advanced]` файла `velocity.toml` задайте `log-command-executions = false` и `forward-commands-if-rate-limited = false`. Затем перезапустите Velocity. Проверьте два сценария отдельно: регистрацию нового игрока и вход уже зарегистрированного.
+
+## Язык
+
+В `plugins/hybridauth/config.properties` выберите `language=ru` или `language=en` и перезапустите Velocity. Язык общий для прокси. Он применяется к окнам Minecraft, сообщениям игрокам и ответам ботов.
+
+По умолчанию выбран русский. Старые настройки `message.*` по-прежнему действуют в русском режиме. Чтобы изменить английский текст, добавьте отдельный ключ, например `en.message.dialog-login-button=Continue`. Для сообщений ботов используйте `en.telegram.text.*` и `en.social.text.*`.
 
 ## Настройки и команды
 

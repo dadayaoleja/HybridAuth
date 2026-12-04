@@ -8,6 +8,9 @@ import net.elytrium.limboapi.api.chunk.Dimension;
 
 final class Config {
   private final Properties values=new Properties();
+  private final boolean english;
+  private final Properties translations = new Properties();
+  private final Map<String, String> commandPlaceholders;
   final Set<String> administratorNames;
   private final Map<String,List<String>> commands=new LinkedHashMap<>();
   static final List<String> COMMANDS=List.of("register","login","confirm","changepassword","newpassword","confirmpassword","reset","logout","twofactor","history","discord","vk","premium","delete");
@@ -44,6 +47,17 @@ final class Config {
     if(!Files.exists(file))try(var in=Config.class.getResourceAsStream("/config.properties")){Files.copy(Objects.requireNonNull(in),file);}
     Properties existing=new Properties();try(var reader=Files.newBufferedReader(file,StandardCharsets.UTF_8)){existing.load(reader);}
     values.putAll(defaults);values.putAll(existing);
+    String language = get("language").strip().toLowerCase(Locale.ROOT);
+    if (!language.equals("ru") && !language.equals("en")) {
+      throw new IOException("Use language=ru or language=en");
+    }
+    english = language.equals("en");
+    if (english) {
+      try (var in = Config.class.getResourceAsStream("/messages-en.properties")) {
+        if (in == null) throw new IOException("Missing English messages");
+        translations.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+      }
+    }
     administratorNames=Set.copyOf(Arrays.stream(values.getProperty("admin.names","").split(",")).map(String::trim).filter(s->!s.isEmpty()).toList());
     if(administratorNames.stream().anyMatch(s->!s.matches("[A-Za-z0-9_]{3,16}")))throw new IOException("Invalid admin.names");
     var missing=defaults.stringPropertyNames().stream().filter(k->!existing.containsKey(k)).sorted().toList();
@@ -54,7 +68,7 @@ final class Config {
     }
     deletePermission=get("admin.delete-permission");premiumEnrollmentSeconds=number("premium.enrollment-seconds",30,600);deleteConfirmSeconds=number("admin.delete-confirm-seconds",10,300);
     if(deletePermission.isBlank())throw new IOException("Empty admin.delete-permission");
-    destination=get("destination");resetPermission=get("admin.reset-permission");lobbyName=get("lobby.name");
+    destination=get("destination");resetPermission=get("admin.reset-permission");lobbyName=localized("lobby.name","Авторизация");
     if(destination.isBlank()||resetPermission.isBlank())throw new IOException("Empty destination or admin.reset-permission");
     premiumEnabled=bool("premium.enabled");registrationEnabled=bool("registration.enabled");changeEnabled=bool("password-change.enabled");resetPlayers=bool("admin.player-reset-enabled");
     limboFilterEnabled=bool("limbofilter.enabled");
@@ -100,6 +114,20 @@ final class Config {
       for(String alias:aliases)if(!alias.matches("[a-z0-9_-]{1,32}")||!seen.add(alias))throw new IOException("Invalid or duplicate command alias: "+alias);
       commands.put(key,aliases);
     }
+    var placeholders = new LinkedHashMap<String, String>();
+    for (String command : COMMANDS) placeholders.put("%cmd_" + command + "%", primary(command));
+    commandPlaceholders = Collections.unmodifiableMap(placeholders);
+  }
+  private String localized(String key, String fallback) {
+    if (!english) return values.getProperty("ru." + key, values.getProperty(key, fallback));
+    return values.getProperty("en." + key, translations.getProperty(key, fallback));
+  }
+  String providerName(String provider) {
+    return switch (provider) {
+      case "telegram" -> "Telegram";
+      case "vk" -> english ? "VK" : "ВК";
+      default -> "Discord";
+    };
   }
   private String get(String key){return values.getProperty(key,"");}
   private boolean bool(String key) throws IOException {String s=get(key).strip();if(!s.equalsIgnoreCase("true")&&!s.equalsIgnoreCase("false"))throw new IOException("Invalid boolean: "+key);return Boolean.parseBoolean(s);}
@@ -108,17 +136,19 @@ final class Config {
   boolean validNewPassword(String password){return Passwords.supported(password)&&password.length()>=passwordMin&&password.length()<=passwordMax;}
   List<String> aliases(String key){return commands.get(key);}
   String primary(String key){return aliases(key).getFirst();}
-  boolean isCommand(String text,String key){return aliases(key).contains(text.replaceFirst("^/","").toLowerCase(Locale.ROOT));}
-  String message(String key){return values.getProperty("message."+key,"");}
-  String botText(String key,Map<String,String> fields){String text=values.getProperty("telegram.text."+key,"");for(var e:fields.entrySet())text=text.replace(e.getKey(),e.getValue());return text;}
+  boolean isCommand(String text,String key){return aliases(key).contains((text.startsWith("/") ? text.substring(1) : text).toLowerCase(Locale.ROOT));}
+  String message(String key){return localized("message."+key,"");}
+  String botText(String key,Map<String,String> fields){String text=localized("telegram.text."+key,"");for(var e:fields.entrySet())text=text.replace(e.getKey(),e.getValue());return text;}
   SocialSettings social(String provider){return socialSettings.get(provider);}
-  String socialText(String provider,String key,Map<String,String> fields){String text=values.getProperty(provider+".text."+key,values.getProperty("social.text."+key,""));return socialReplace(text,provider,fields);}
-  String socialMessage(String provider,String key,Map<String,String> fields){String text=values.getProperty("message."+provider+"."+key,values.getProperty("message.social-"+key,""));return socialReplace(text,provider,fields);}
-  private String socialReplace(String text,String provider,Map<String,String> fields){text=text.replace("%provider%",provider.equals("vk")?"ВК":"Discord").replace("%command%",primary(provider));for(var e:fields.entrySet())text=text.replace(e.getKey(),e.getValue());return text;}
+  String socialText(String provider,String key,Map<String,String> fields){String text=localized(provider+".text."+key,localized("social.text."+key,""));return socialReplace(text,provider,fields);}
+  String socialMessage(String provider,String key,Map<String,String> fields){String text=localized("message."+provider+"."+key,message("social-"+key));return socialReplace(text,provider,fields);}
+  private String socialReplace(String text,String provider,Map<String,String> fields){text=text.replace("%provider%",providerName(provider)).replace("%command%",primary(provider));for(var e:fields.entrySet())text=text.replace(e.getKey(),e.getValue());return text;}
   String render(String text,String player,long time){
-    String result=text.replace("%prefix%",get("message.prefix")).replace("%player%",player).replace("%time%",Long.toString(time))
+    String result=text.replace("%prefix%",message("prefix")).replace("%player%",player).replace("%time%",Long.toString(time))
         .replace("%min%",Integer.toString(passwordMin)).replace("%max%",Integer.toString(passwordMax)).replace("%attempts%",Integer.toString(maxAttempts));
-    for(String key:COMMANDS)result=result.replace("%cmd_"+key+"%",primary(key));
+    if (result.contains("%cmd_")) {
+      for (var entry : commandPlaceholders.entrySet()) result = result.replace(entry.getKey(), entry.getValue());
+    }
     return result.replace("%change_time%",Integer.toString(changeTimeout));
   }
 }

@@ -30,4 +30,40 @@ class ConfigTest {
     Files.writeString(dir.resolve("config.properties"),"password.min-length=4\n");Config c=new Config(dir);
     assertTrue(c.validNewPassword("abcd"));assertTrue(Passwords.verify("abcd",Passwords.hash("abcd")));
   }
+  @Test void englishUsesBundledTextAndSupportsSeparateOverrides() throws Exception {
+    Files.writeString(dir.resolve("config.properties"),
+        "language=en\nmessage.dialog-password=Старый пароль\nen.message.dialog-login-button=Continue\n");
+    Config first = new Config(dir);
+    Config second = new Config(dir);
+    for (Config config : java.util.List.of(first, second)) {
+      assertEquals("Password", config.message("dialog-password"));
+      assertEquals("Continue", config.message("dialog-login-button"));
+      assertEquals("Sign in", config.lobbyName);
+      assertEquals("VK", config.providerName("vk"));
+      assertEquals("Request approved.", config.botText("approved", java.util.Map.of()));
+      assertTrue(config.socialMessage("vk", "on", java.util.Map.of()).contains("VK is linked"));
+    }
+  }
+
+  @Test void englishCatalogCoversConfiguredMessagesAndPreservesPlaceholders() throws Exception {
+    var russian = new java.util.Properties();
+    var english = new java.util.Properties();
+    try (var ru = new java.io.InputStreamReader(Config.class.getResourceAsStream("/config.properties"),
+             java.nio.charset.StandardCharsets.UTF_8);
+         var en = new java.io.InputStreamReader(Config.class.getResourceAsStream("/messages-en.properties"),
+             java.nio.charset.StandardCharsets.UTF_8)) {
+      russian.load(ru);
+      english.load(en);
+    }
+    var variable = java.util.regex.Pattern.compile("%[a-z_]+%");
+    for (String key : russian.stringPropertyNames()) {
+      if (!key.startsWith("message.") && !key.startsWith("telegram.text.")
+          && !key.startsWith("social.text.") && !key.equals("lobby.name")) continue;
+      assertTrue(english.containsKey(key), key);
+      assertEquals(
+          variable.matcher(russian.getProperty(key)).results().map(java.util.regex.MatchResult::group).sorted().toList(),
+          variable.matcher(english.getProperty(key)).results().map(java.util.regex.MatchResult::group).sorted().toList(),
+          key);
+    }
+  }
 }
