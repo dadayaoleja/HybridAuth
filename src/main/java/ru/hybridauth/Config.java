@@ -24,7 +24,7 @@ final class Config {
   final String destination,resetPermission,lobbyName,deletePermission;
   final int premiumEnrollmentSeconds,deleteConfirmSeconds;
   final boolean dialogEnabled;
-  final boolean limboFilterEnabled;
+  final boolean limboFilterEnabled, challengeLinkedAccounts, premiumEnrollmentEnabled;
   final boolean failedProbeFallback;
   final int fallbackSeconds;
   final int dialogWidth;
@@ -72,6 +72,8 @@ final class Config {
     if(destination.isBlank()||resetPermission.isBlank())throw new IOException("Empty destination or admin.reset-permission");
     premiumEnabled=bool("premium.enabled");registrationEnabled=bool("registration.enabled");changeEnabled=bool("password-change.enabled");resetPlayers=bool("admin.player-reset-enabled");
     limboFilterEnabled=bool("limbofilter.enabled");
+    challengeLinkedAccounts=bool("limbofilter.challenge-linked");
+    premiumEnrollmentEnabled=bool("premium.enrollment-enabled");
     // Native menus are mandatory. Keep old properties files compatible even if
     // an earlier release had dialog.enabled=false; never restore chat login.
     dialogEnabled=true;dialogWidth=number("dialog.width",100,500);

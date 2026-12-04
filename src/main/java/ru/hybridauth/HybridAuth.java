@@ -30,7 +30,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
 import org.slf4j.Logger;
 
-@Plugin(id="hybridauth",name="HybridAuth",version="1.9.0",description="Session-verified premium and offline password authentication",dependencies={@Dependency(id="limboapi"),@Dependency(id="limbofilter",optional=true)})
+@Plugin(id="hybridauth",name="HybridAuth",version="1.10.0",description="Session-verified premium and offline password authentication",dependencies={@Dependency(id="limboapi"),@Dependency(id="limbofilter",optional=true)})
 public final class HybridAuth {
   private static final int LOBBY_CHECKS = 16;
   private static final int LOBBY_RETRY_SECONDS = 4;
@@ -162,7 +162,7 @@ public final class HybridAuth {
       workers.execute(()->{
         try {
           if(!ready||!player.isActive())return;
-          if(hasCaptchaLink(store,player.getUsername())){
+          if(!config.challengeLinkedAccounts&&hasCaptchaLink(store,player.getUsername())){
             requiresLinkedProof.set(true);
             factory.passLoginLimbo(player);
           }else{
@@ -719,11 +719,12 @@ public final class HybridAuth {
     if(i.arguments().length>1||!Set.of("status","enable","disable").contains(op)){send(p,"premium-usage");return;}
     execute(s,lookupWorkers,()->{
       if(!authenticated(p))return;
-      if(op.equals("status")){send(p,store.premiumOptIn(p.getUsername())==null?"premium-off":"premium-on");return;}
+      if(op.equals("status")){send(p,!config.premiumEnabled?"premium-disabled":store.premiumOptIn(p.getUsername())==null?"premium-off":"premium-on");return;}
       // Changing the login method requires a recent password, not an IP or bot-only login.
       if(!freshPrimary(s)||!(s.loginMethod.equals("password")||op.equals("disable")&&s.loginMethod.equals("premium"))){send(p,"premium-fresh");return;}
       if(op.equals("disable")){synchronized(store){if(!current(s)||!s.account.equals(store.find(p.getUsername())))return;store.disablePremium(p.getUsername());coordinator.cancel(p.getUsername());savedSessions.invalidate(p.getUsername());s.rememberAfterConnect=null;}send(p,"premium-off");return;}
       if(!config.premiumEnabled){send(p,"premium-disabled");return;}
+      if(!config.premiumEnrollmentEnabled){send(p,"premium-enrollment-disabled");return;}
       if(coordinator.request(s.account,config.premiumEnrollmentSeconds,config.maxPending,()->authenticated(p)&&current(s)&&freshPrimary(s)&&s.loginMethod.equals("password"))){
         // Verification is completed on the next genuine online session AND requires the password again.
         disconnectText(s,render(config.message("premium-reconnect").replace("%seconds%",Integer.toString(config.premiumEnrollmentSeconds)),p.getUsername(),0));

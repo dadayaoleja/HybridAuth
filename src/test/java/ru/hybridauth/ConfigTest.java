@@ -66,4 +66,13 @@ class ConfigTest {
           key);
     }
   }
+  @Test void captchaAndPremiumEnrollmentCanBeConfiguredIndependently() throws Exception {
+    Files.writeString(dir.resolve("config.properties"),
+        "limbofilter.enabled=false\nlimbofilter.challenge-linked=true\npremium.enabled=true\npremium.enrollment-enabled=false\n");
+    Config config = new Config(dir);
+    assertFalse(config.limboFilterEnabled);
+    assertTrue(config.challengeLinkedAccounts);
+    assertTrue(config.premiumEnabled);
+    assertFalse(config.premiumEnrollmentEnabled);
+  }
 }

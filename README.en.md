@@ -21,6 +21,8 @@ Install HybridAuth on Velocity. BungeeCord, Waterfall, direct Bukkit logins, and
 4. Start Velocity. In `plugins/hybridauth/config.properties`, set `destination` to a server registered with the proxy. The default name is `lobby`.
 5. Restart Velocity after editing the config. Check registration and returning-player sign-in using test accounts.
 
+[Sign-in and integration settings](docs/configuration.en.md)
+
 ## Use English or Russian
 
 Set `language=en` for English or `language=ru` for Russian, then restart Velocity. This setting applies to the whole proxy, including dialogs, player messages, and bot replies. Russian is the default.
