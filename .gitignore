@@ -1,0 +1,7 @@
+/target/
+*.db
+*.db-*
+*.sqlite*
+*.log
+.env*
+forwarding.secret
